@@ -1,0 +1,157 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Plan {
+  id          Int      @id @default(autoincrement())
+  name        String
+  slug        String   @unique
+  price       Float
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  Tenants     Tenant[]
+
+  @@map("plans")
+}
+
+model Tenant {
+  id               Int      @id @default(autoincrement())
+  company_name     String
+  company_cnpj     String   @unique
+  fantasy_name     String
+  contact_name     String
+  contact_email    String   @unique
+  contact_phone    String
+  contact_whatsapp String
+  logo             String?
+  zip_code         String
+  state            String
+  city             String
+  district         String
+  street           String
+  number           String
+  complement       String?
+  plan_id          Int
+  status           String   @default("active")
+  observations     String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  plan      Plan       @relation(fields: [plan_id], references: [id])
+  users     User[]
+  companies Company[]
+  customers  Customer[]
+
+  @@map("tenants")
+}
+
+enum TenantStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  tenant_id Int?
+  name      String
+  email     String   @unique
+  telephone String
+  whatsapp  String
+  password  String
+  role      String   @default("user") // e.g., user, admin, superadmin
+  status    String   @default("active") // e.g., active, inactive, suspended
+
+  resetToken String?
+  resetTokenExpiry DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant? @relation(fields: [tenant_id], references: [id])
+
+  @@map("users")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+  SUPERADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+model Company {
+  id          Int      @id @default(autoincrement())
+  tenant_id   Int
+  shortname   String
+  companyname String
+  cnpj        String   @unique
+  logo        String?
+  zip_code    String?
+  state       String?
+  city        String?
+  phone       String?
+  district    String?
+  street      String?
+  number      String?
+  complement  String?
+  telephone   String?
+  site        String?
+  email       String?  @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tenant      Tenant?  @relation(fields: [tenant_id], references: [id])
+
+  @@map("companies")
+}
+
+model Customer {
+  id                Int       @id @default(autoincrement())
+  tenant_id         Int
+  name              String
+  cpf_cnpj          String?   @unique
+  birth_date        DateTime?
+  email             String?   @unique
+  zip_code          String?
+  state             String?
+  city              String?
+  district          String?
+  street            String?
+  complement        String?
+  number            String?
+  telephone         String?
+  contact_name      String?
+  whatsapp          String?
+  contact_telephone String?
+  observations      String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  tenant Tenant? @relation(fields: [tenant_id], references: [id])
+
+  @@map("customers")
+}
+
+enum CustomerStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
